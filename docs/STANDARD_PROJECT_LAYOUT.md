@@ -1,4 +1,4 @@
-# Standard Project Layout (Media Gallery)
+# Standard Project Layout (GalleryDuck)
 
 This document defines the default layout for this repository.
 
@@ -19,7 +19,7 @@ This document defines the default layout for this repository.
 ## Standard Layout
 
 ```text
-media-gallery/
+galleryduck/
   cmd/
     api/
       main.go                # process bootstrap only

@@ -9,7 +9,7 @@ import (
 
 	_ "github.com/joho/godotenv/autoload"
 
-	"media-gallery/internal/store/db"
+	"galleryduck/internal/store/db"
 )
 
 type Server struct {

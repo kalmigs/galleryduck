@@ -5,8 +5,8 @@ import (
 	"log"
 	"net/http"
 
+	"galleryduck/internal/web"
 	"github.com/a-h/templ"
-	"media-gallery/internal/web"
 )
 
 func (s *Server) RegisterRoutes() http.Handler {

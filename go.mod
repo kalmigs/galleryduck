@@ -1,4 +1,4 @@
-module media-gallery
+module galleryduck
 
 go 1.25.0
 

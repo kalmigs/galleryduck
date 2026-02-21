@@ -12,8 +12,8 @@ import (
 	"syscall"
 	"time"
 
-	"media-gallery/internal/qr"
-	"media-gallery/internal/transport/http"
+	"galleryduck/internal/qr"
+	"galleryduck/internal/transport/http"
 )
 
 func gracefulShutdown(apiServer *http.Server, done chan bool) {
