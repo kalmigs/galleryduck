@@ -9,31 +9,34 @@ import (
 
 	_ "github.com/joho/godotenv/autoload"
 
-	"media-gallery/internal/database"
+	"media-gallery/internal/store/db"
 )
 
 type Server struct {
 	port int
 
-	db database.Service
+	db db.Service
 }
 
-func NewServer() *http.Server {
+func New() *http.Server {
 	port, _ := strconv.Atoi(os.Getenv("PORT"))
-	NewServer := &Server{
+	if port <= 0 {
+		port = 8080
+	}
+	srv := &Server{
 		port: port,
 
-		db: database.New(),
+		db: db.New(),
 	}
 
 	// Declare Server config
-	server := &http.Server{
-		Addr:         fmt.Sprintf(":%d", NewServer.port),
-		Handler:      NewServer.RegisterRoutes(),
+	apiServer := &http.Server{
+		Addr:         fmt.Sprintf(":%d", srv.port),
+		Handler:      srv.RegisterRoutes(),
 		IdleTimeout:  time.Minute,
 		ReadTimeout:  10 * time.Second,
 		WriteTimeout: 30 * time.Second,
 	}
 
-	return server
+	return apiServer
 }

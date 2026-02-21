@@ -4,12 +4,15 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"net"
 	"net/http"
 	"os/signal"
+	"strconv"
+	"strings"
 	"syscall"
 	"time"
 
-	"media-gallery/internal/server"
+	"media-gallery/internal/transport/http"
 )
 
 func gracefulShutdown(apiServer *http.Server, done chan bool) {
@@ -37,17 +40,60 @@ func gracefulShutdown(apiServer *http.Server, done chan bool) {
 	done <- true
 }
 
+func getServerPort(addr string) int {
+	portText := strings.TrimPrefix(addr, ":")
+	port, err := strconv.Atoi(portText)
+	if err != nil || port <= 0 {
+		return 8080
+	}
+	return port
+}
+
+func detectLANIP() string {
+	conn, err := net.Dial("udp", "8.8.8.8:80")
+	if err != nil {
+		return ""
+	}
+	defer conn.Close()
+
+	udpAddr, ok := conn.LocalAddr().(*net.UDPAddr)
+	if !ok || udpAddr.IP == nil {
+		return ""
+	}
+
+	ipv4 := udpAddr.IP.To4()
+	if ipv4 == nil || ipv4.IsLoopback() {
+		return ""
+	}
+
+	return ipv4.String()
+}
+
+func logServerURLs(addr string) {
+	port := getServerPort(addr)
+	log.Printf("Local: http://localhost:%d", port)
+
+	lanIP := detectLANIP()
+	if lanIP == "" {
+		log.Println("LAN: IP not detected, using localhost only")
+		return
+	}
+
+	log.Printf("LAN:   http://%s:%d", lanIP, port)
+}
+
 func main() {
 
-	server := server.NewServer()
+	apiServer := server.New()
+	logServerURLs(apiServer.Addr)
 
 	// Create a done channel to signal when the shutdown is complete
 	done := make(chan bool, 1)
 
 	// Run graceful shutdown in a separate goroutine
-	go gracefulShutdown(server, done)
+	go gracefulShutdown(apiServer, done)
 
-	err := server.ListenAndServe()
+	err := apiServer.ListenAndServe()
 	if err != nil && err != http.ErrServerClosed {
 		panic(fmt.Sprintf("http server error: %s", err))
 	}

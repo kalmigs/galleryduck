@@ -24,15 +24,12 @@ tailwind-install:
 build: tailwind-install templ-install
 	@echo "Building..."
 	@templ generate
-	@./tailwindcss -i cmd/web/styles/input.css -o cmd/web/assets/css/output.css
+	@./tailwindcss -i internal/web/styles/input.css -o internal/web/assets/css/output.css
 	@go build -o main cmd/api/main.go
 
 # Run the application
 run:
-	@PORT_VALUE="$${PORT:-$$(grep -E '^PORT=' .env 2>/dev/null | tail -n 1 | cut -d '=' -f 2)}"; \
-	PORT_VALUE="$${PORT_VALUE:-8080}"; \
-	echo "Dev server: http://localhost:$$PORT_VALUE"; \
-	go run cmd/api/main.go
+	@go run cmd/api/main.go
 
 # Test the application
 test:
@@ -46,10 +43,7 @@ clean:
 
 # Live Reload
 watch:
-	@PORT_VALUE="$${PORT:-$$(grep -E '^PORT=' .env 2>/dev/null | tail -n 1 | cut -d '=' -f 2)}"; \
-	PORT_VALUE="$${PORT_VALUE:-8080}"; \
-	echo "Dev server: http://localhost:$$PORT_VALUE"; \
-	if command -v air > /dev/null; then \
+	@if command -v air > /dev/null; then \
             air; \
             echo "Watching...";\
         else \

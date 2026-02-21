@@ -6,21 +6,20 @@ import (
 	"net/http"
 
 	"github.com/a-h/templ"
-	"media-gallery/cmd/web"
+	"media-gallery/internal/web"
 )
 
 func (s *Server) RegisterRoutes() http.Handler {
 	mux := http.NewServeMux()
 
-	// Register routes
-	mux.HandleFunc("/", s.HelloWorldHandler)
-
-	mux.HandleFunc("/health", s.healthHandler)
+	// API routes
+	mux.HandleFunc("/api/hello-world", s.HelloWorldHandler)
+	mux.HandleFunc("/api/health", s.healthHandler)
+	mux.HandleFunc("/api/hello", web.HelloWebHandler)
 
 	fileServer := http.FileServer(http.FS(web.Files))
 	mux.Handle("/assets/", fileServer)
-	mux.Handle("/web", templ.Handler(web.HelloForm()))
-	mux.HandleFunc("/hello", web.HelloWebHandler)
+	mux.Handle("/", templ.Handler(web.HelloForm()))
 
 	// Wrap the mux with CORS middleware
 	return s.corsMiddleware(mux)
