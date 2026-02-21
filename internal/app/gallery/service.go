@@ -3,10 +3,13 @@ package gallery
 import (
 	"encoding/json"
 	"errors"
+	"math/rand"
 	"os"
 	"path/filepath"
 	"runtime"
 	"slices"
+	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -33,7 +36,20 @@ type MediaItem struct {
 	Name    string    `json:"name"`
 	Type    string    `json:"type"`
 	SubType string    `json:"sub_type"`
+	Date    time.Time `json:"date"`
 	ModTime time.Time `json:"mod_time"`
+}
+
+type Query struct {
+	Type     string
+	SubType  string
+	Year     int
+	Date     string
+	Search   string
+	Sort     string
+	Order    string
+	Page     int
+	PageSize int
 }
 
 type Service struct {
@@ -90,6 +106,136 @@ func (s *Service) MediaCount() int {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	return len(s.media)
+}
+
+func (s *Service) Rescan() error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.rescanLocked()
+}
+
+func (s *Service) LibraryPaths() []string {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	out := make([]string, len(s.config.LibraryPaths))
+	copy(out, s.config.LibraryPaths)
+	return out
+}
+
+func (s *Service) QueryMedia(q Query) ([]MediaItem, int) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+
+	filtered := make([]MediaItem, 0, len(s.media))
+	search := strings.ToLower(strings.TrimSpace(q.Search))
+	typeFilter := strings.ToLower(strings.TrimSpace(q.Type))
+	subTypeFilter := strings.ToLower(strings.TrimSpace(q.SubType))
+
+	var exactDate time.Time
+	exactDateSet := false
+	if strings.TrimSpace(q.Date) != "" {
+		if d, err := time.Parse("2006-01-02", q.Date); err == nil {
+			exactDate = d
+			exactDateSet = true
+		}
+	}
+
+	for _, item := range s.media {
+		if typeFilter != "" && item.Type != typeFilter {
+			continue
+		}
+		if subTypeFilter != "" && item.SubType != subTypeFilter {
+			continue
+		}
+		if q.Year > 0 && item.Date.Year() != q.Year {
+			continue
+		}
+		if exactDateSet && !sameDate(item.Date, exactDate) {
+			continue
+		}
+		if search != "" {
+			name := strings.ToLower(item.Name)
+			path := strings.ToLower(item.Path)
+			if !strings.Contains(name, search) && !strings.Contains(path, search) {
+				continue
+			}
+		}
+		filtered = append(filtered, item)
+	}
+
+	sortMedia(filtered, q.Sort, q.Order)
+	total := len(filtered)
+
+	page := q.Page
+	if page < 1 {
+		page = 1
+	}
+	pageSize := q.PageSize
+	if pageSize <= 0 {
+		pageSize = 24
+	}
+	if pageSize > 200 {
+		pageSize = 200
+	}
+
+	start := (page - 1) * pageSize
+	if start >= total {
+		return []MediaItem{}, total
+	}
+	end := start + pageSize
+	if end > total {
+		end = total
+	}
+	return filtered[start:end], total
+}
+
+func sameDate(a, b time.Time) bool {
+	ay, am, ad := a.Date()
+	by, bm, bd := b.Date()
+	return ay == by && am == bm && ad == bd
+}
+
+func sortMedia(items []MediaItem, sortBy, order string) {
+	sortBy = strings.ToLower(strings.TrimSpace(sortBy))
+	order = strings.ToLower(strings.TrimSpace(order))
+	if order == "" {
+		order = "desc"
+	}
+
+	if sortBy == "random" {
+		rng := rand.New(rand.NewSource(time.Now().UnixNano()))
+		rng.Shuffle(len(items), func(i, j int) {
+			items[i], items[j] = items[j], items[i]
+		})
+		return
+	}
+
+	less := func(i, j int) bool {
+		a, b := items[i], items[j]
+		switch sortBy {
+		case "name":
+			return strings.ToLower(a.Name) < strings.ToLower(b.Name)
+		case "type":
+			if a.Type == b.Type {
+				return strings.ToLower(a.Name) < strings.ToLower(b.Name)
+			}
+			return a.Type < b.Type
+		case "date", "":
+			if a.Date.Equal(b.Date) {
+				return strings.ToLower(a.Name) < strings.ToLower(b.Name)
+			}
+			return a.Date.Before(b.Date)
+		default:
+			return strings.ToLower(a.Name) < strings.ToLower(b.Name)
+		}
+	}
+
+	sort.Slice(items, func(i, j int) bool {
+		if order == "asc" {
+			return less(i, j)
+		}
+		return less(j, i)
+	})
 }
 
 func (s *Service) NeedsSetup() bool {
@@ -268,9 +414,9 @@ func (s *Service) rescanLocked() error {
 	}
 	slices.SortFunc(items, func(a, b MediaItem) int {
 		switch {
-		case a.ModTime.After(b.ModTime):
+		case a.Date.After(b.Date):
 			return -1
-		case a.ModTime.Before(b.ModTime):
+		case a.Date.Before(b.Date):
 			return 1
 		default:
 			return strings.Compare(a.Path, b.Path)
@@ -278,4 +424,15 @@ func (s *Service) rescanLocked() error {
 	})
 	s.media = items
 	return nil
+}
+
+func ParseQueryInt(value string, fallback int) int {
+	if strings.TrimSpace(value) == "" {
+		return fallback
+	}
+	v, err := strconv.Atoi(value)
+	if err != nil {
+		return fallback
+	}
+	return v
 }

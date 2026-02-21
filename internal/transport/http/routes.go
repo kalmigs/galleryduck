@@ -14,6 +14,9 @@ func (s *Server) RegisterRoutes() http.Handler {
 	// API routes
 	mux.HandleFunc("/api/hello-world", s.HelloWorldHandler)
 	mux.HandleFunc("/api/health", s.healthHandler)
+	mux.HandleFunc("/api/media", s.listMediaHandler)
+	mux.HandleFunc("/api/media/file", s.mediaFileHandler)
+	mux.HandleFunc("/api/index/rebuild", s.rebuildIndexHandler)
 
 	fileServer := http.FileServer(http.FS(web.Files))
 	mux.Handle("/assets/", fileServer)

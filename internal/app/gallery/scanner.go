@@ -4,7 +4,9 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
+	"time"
 )
 
 var supportedTypes = map[string]string{
@@ -29,6 +31,11 @@ var supportedTypes = map[string]string{
 	"aac":  "audio",
 	"ogg":  "audio",
 }
+
+var (
+	filenameDateDash = regexp.MustCompile(`(?i)(\d{4})-(\d{2})-(\d{2})`)
+	filenameDateComp = regexp.MustCompile(`(?i)(\d{4})(\d{2})(\d{2})`)
+)
 
 func scanMedia(roots []string) ([]MediaItem, error) {
 	items := make([]MediaItem, 0, 256)
@@ -110,11 +117,36 @@ func mediaItemFromFile(path string, info fs.FileInfo) (MediaItem, bool) {
 		return MediaItem{}, false
 	}
 
+	derivedDate := deriveDateFromName(filepath.Base(path), info.ModTime())
+
 	return MediaItem{
 		Path:    absPath,
 		Name:    filepath.Base(path),
 		Type:    mediaType,
 		SubType: ext,
+		Date:    derivedDate,
 		ModTime: info.ModTime(),
 	}, true
+}
+
+func deriveDateFromName(name string, fallback time.Time) time.Time {
+	if date, ok := parseDateFromMatches(filenameDateDash.FindStringSubmatch(name)); ok {
+		return date
+	}
+	if date, ok := parseDateFromMatches(filenameDateComp.FindStringSubmatch(name)); ok {
+		return date
+	}
+	return fallback
+}
+
+func parseDateFromMatches(matches []string) (time.Time, bool) {
+	if len(matches) < 4 {
+		return time.Time{}, false
+	}
+	value := matches[1] + "-" + matches[2] + "-" + matches[3]
+	date, err := time.Parse("2006-01-02", value)
+	if err != nil {
+		return time.Time{}, false
+	}
+	return date, true
 }
