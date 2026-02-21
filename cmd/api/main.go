@@ -12,6 +12,7 @@ import (
 	"syscall"
 	"time"
 
+	"media-gallery/internal/qr"
 	"media-gallery/internal/transport/http"
 )
 
@@ -79,7 +80,17 @@ func logServerURLs(addr string) {
 		return
 	}
 
-	log.Printf("LAN:   http://%s:%d", lanIP, port)
+	lanURL := fmt.Sprintf("http://%s:%d", lanIP, port)
+	log.Printf("LAN:   %s", lanURL)
+
+	qrText, err := qr.ASCII(lanURL)
+	if err != nil {
+		log.Printf("LAN QR: unavailable (%v)", err)
+		return
+	}
+
+	log.Println("LAN QR:")
+	fmt.Print(qrText)
 }
 
 func main() {
