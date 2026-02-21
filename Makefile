@@ -29,7 +29,10 @@ build: tailwind-install templ-install
 
 # Run the application
 run:
-	@go run cmd/api/main.go
+	@PORT_VALUE="$${PORT:-$$(grep -E '^PORT=' .env 2>/dev/null | tail -n 1 | cut -d '=' -f 2)}"; \
+	PORT_VALUE="$${PORT_VALUE:-8080}"; \
+	echo "Dev server: http://localhost:$$PORT_VALUE"; \
+	go run cmd/api/main.go
 
 # Test the application
 test:
@@ -43,7 +46,10 @@ clean:
 
 # Live Reload
 watch:
-	@if command -v air > /dev/null; then \
+	@PORT_VALUE="$${PORT:-$$(grep -E '^PORT=' .env 2>/dev/null | tail -n 1 | cut -d '=' -f 2)}"; \
+	PORT_VALUE="$${PORT_VALUE:-8080}"; \
+	echo "Dev server: http://localhost:$$PORT_VALUE"; \
+	if command -v air > /dev/null; then \
             air; \
             echo "Watching...";\
         else \
