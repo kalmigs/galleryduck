@@ -4,14 +4,12 @@ import (
 	"context"
 	"fmt"
 	"log"
-	"net"
 	"net/http"
 	"os/signal"
-	"strconv"
-	"strings"
 	"syscall"
 	"time"
 
+	"galleryduck/internal/netinfo"
 	"galleryduck/internal/qr"
 	"galleryduck/internal/transport/http"
 )
@@ -41,46 +39,14 @@ func gracefulShutdown(apiServer *http.Server, done chan bool) {
 	done <- true
 }
 
-func getServerPort(addr string) int {
-	portText := strings.TrimPrefix(addr, ":")
-	port, err := strconv.Atoi(portText)
-	if err != nil || port <= 0 {
-		return 8080
-	}
-	return port
-}
-
-func detectLANIP() string {
-	conn, err := net.Dial("udp", "8.8.8.8:80")
-	if err != nil {
-		return ""
-	}
-	defer conn.Close()
-
-	udpAddr, ok := conn.LocalAddr().(*net.UDPAddr)
-	if !ok || udpAddr.IP == nil {
-		return ""
-	}
-
-	ipv4 := udpAddr.IP.To4()
-	if ipv4 == nil || ipv4.IsLoopback() {
-		return ""
-	}
-
-	return ipv4.String()
-}
-
 func logServerURLs(addr string) {
-	port := getServerPort(addr)
-	log.Printf("Local: http://localhost:%d", port)
-
-	lanIP := detectLANIP()
-	if lanIP == "" {
+	localURL, lanURL, hasLAN := netinfo.URLs(addr)
+	log.Printf("Local: %s", localURL)
+	if !hasLAN {
 		log.Println("LAN: IP not detected, using localhost only")
 		return
 	}
 
-	lanURL := fmt.Sprintf("http://%s:%d", lanIP, port)
 	log.Printf("LAN:   %s", lanURL)
 
 	qrText, err := qr.ASCII(lanURL)

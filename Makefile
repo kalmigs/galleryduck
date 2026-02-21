@@ -28,7 +28,9 @@ build: tailwind-install templ-install
 	@go build -o main cmd/api/main.go
 
 # Run the application
-run:
+run: tailwind-install templ-install
+	@templ generate
+	@./tailwindcss -i internal/web/styles/input.css -o internal/web/assets/css/output.css
 	@go run cmd/api/main.go
 
 # Test the application
@@ -42,20 +44,26 @@ clean:
 	@rm -f main
 
 # Live Reload
-watch:
-	@if command -v air > /dev/null; then \
-            air; \
-            echo "Watching...";\
-        else \
-            read -p "Go's 'air' is not installed on your machine. Do you want to install it? [Y/n] " choice; \
-            if [ "$$choice" != "n" ] && [ "$$choice" != "N" ]; then \
-                go install github.com/air-verse/air@latest; \
-                air; \
-                echo "Watching...";\
-            else \
-                echo "You chose not to install air. Exiting..."; \
-                exit 1; \
-            fi; \
-        fi
+watch: tailwind-install templ-install
+	@templ generate
+	@./tailwindcss -i internal/web/styles/input.css -o internal/web/assets/css/output.css
+	@AIR_CMD=""; \
+	if command -v air > /dev/null; then \
+		AIR_CMD="air"; \
+	else \
+		read -p "Go's 'air' is not installed on your machine. Do you want to install it? [Y/n] " choice; \
+		if [ "$$choice" != "n" ] && [ "$$choice" != "N" ]; then \
+			go install github.com/air-verse/air@latest; \
+			AIR_CMD="air"; \
+		else \
+			echo "You chose not to install air. Exiting..."; \
+			exit 1; \
+		fi; \
+	fi; \
+	./tailwindcss -i internal/web/styles/input.css -o internal/web/assets/css/output.css --watch & \
+	TW_PID=$$!; \
+	trap 'kill $$TW_PID >/dev/null 2>&1' EXIT INT TERM; \
+	echo "Watching app and styles..."; \
+	$$AIR_CMD
 
 .PHONY: all build run test clean watch tailwind-install templ-install

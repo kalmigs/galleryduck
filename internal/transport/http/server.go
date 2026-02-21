@@ -2,11 +2,13 @@ package server
 
 import (
 	"fmt"
+	"log"
 	"net/http"
 	"os"
 	"strconv"
 	"time"
 
+	"galleryduck/internal/app/gallery"
 	_ "github.com/joho/godotenv/autoload"
 
 	"galleryduck/internal/store/db"
@@ -15,7 +17,8 @@ import (
 type Server struct {
 	port int
 
-	db db.Service
+	db      db.Service
+	gallery *gallery.Service
 }
 
 func New() *http.Server {
@@ -27,6 +30,12 @@ func New() *http.Server {
 		port: port,
 
 		db: db.New(),
+	}
+	gallerySvc, err := gallery.NewService()
+	if err != nil {
+		log.Printf("gallery init failed: %v", err)
+	} else {
+		srv.gallery = gallerySvc
 	}
 
 	// Declare Server config

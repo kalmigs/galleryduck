@@ -8,3 +8,6 @@
 ## Routing Convention
 - Serve the web app from root routes (`/` and non-API page paths).
 - Keep machine/API endpoints under `/api/*`.
+
+## Path Style
+- In repository docs, comments, plans, and config examples, use workspace-relative paths (e.g. `cmd/api/main.go`) instead of machine-specific absolute paths.

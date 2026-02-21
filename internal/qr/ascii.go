@@ -23,9 +23,19 @@ var specs = []qrSpec{
 // ASCII returns a text QR for short payloads using byte mode + EC level L.
 // It supports versions 1..4, enough for typical LAN URLs.
 func ASCII(payload string) (string, error) {
-	spec, err := chooseSpec(len(payload))
+	m, err := Matrix(payload)
 	if err != nil {
 		return "", err
+	}
+	return renderASCII(m), nil
+}
+
+// Matrix builds a QR matrix for short payloads using byte mode + EC level L.
+// It supports versions 1..4, enough for typical LAN URLs.
+func Matrix(payload string) ([][]int, error) {
+	spec, err := chooseSpec(len(payload))
+	if err != nil {
+		return nil, err
 	}
 
 	data := buildDataCodewords(spec, []byte(payload))
@@ -37,7 +47,7 @@ func ASCII(payload string) (string, error) {
 	writeData(m, codewords, 0)
 	writeFormatInfo(m, spec.size, 0)
 
-	return renderASCII(m), nil
+	return m, nil
 }
 
 func chooseSpec(n int) (qrSpec, error) {

@@ -6,7 +6,6 @@ import (
 	"net/http"
 
 	"galleryduck/internal/web"
-	"github.com/a-h/templ"
 )
 
 func (s *Server) RegisterRoutes() http.Handler {
@@ -15,11 +14,11 @@ func (s *Server) RegisterRoutes() http.Handler {
 	// API routes
 	mux.HandleFunc("/api/hello-world", s.HelloWorldHandler)
 	mux.HandleFunc("/api/health", s.healthHandler)
-	mux.HandleFunc("/api/hello", web.HelloWebHandler)
 
 	fileServer := http.FileServer(http.FS(web.Files))
 	mux.Handle("/assets/", fileServer)
-	mux.Handle("/", templ.Handler(web.HelloForm()))
+	mux.HandleFunc("/settings", s.settingsHandler)
+	mux.HandleFunc("/", s.homeHandler)
 
 	// Wrap the mux with CORS middleware
 	return s.corsMiddleware(mux)
