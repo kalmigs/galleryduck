@@ -42,7 +42,7 @@ type MediaItem struct {
 
 type Query struct {
 	Type     string
-	SubType  string
+	SubTypes []string
 	Year     int
 	Date     string
 	Search   string
@@ -129,7 +129,14 @@ func (s *Service) QueryMedia(q Query) ([]MediaItem, int) {
 	filtered := make([]MediaItem, 0, len(s.media))
 	search := strings.ToLower(strings.TrimSpace(q.Search))
 	typeFilter := strings.ToLower(strings.TrimSpace(q.Type))
-	subTypeFilter := strings.ToLower(strings.TrimSpace(q.SubType))
+	subTypeFilter := make(map[string]struct{}, len(q.SubTypes))
+	for _, subType := range q.SubTypes {
+		subType = strings.ToLower(strings.TrimSpace(subType))
+		if subType == "" {
+			continue
+		}
+		subTypeFilter[subType] = struct{}{}
+	}
 
 	var exactDate time.Time
 	exactDateSet := false
@@ -144,8 +151,10 @@ func (s *Service) QueryMedia(q Query) ([]MediaItem, int) {
 		if typeFilter != "" && item.Type != typeFilter {
 			continue
 		}
-		if subTypeFilter != "" && item.SubType != subTypeFilter {
-			continue
+		if len(subTypeFilter) > 0 {
+			if _, ok := subTypeFilter[item.SubType]; !ok {
+				continue
+			}
 		}
 		if q.Year > 0 && item.Date.Year() != q.Year {
 			continue
@@ -187,6 +196,27 @@ func (s *Service) QueryMedia(q Query) ([]MediaItem, int) {
 		end = total
 	}
 	return filtered[start:end], total
+}
+
+func (s *Service) AvailableSubTypes(typeFilter string) []string {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+
+	typeFilter = strings.ToLower(strings.TrimSpace(typeFilter))
+	subTypes := make([]string, 0, 16)
+	seen := make(map[string]struct{}, 16)
+	for _, item := range s.media {
+		if typeFilter != "" && item.Type != typeFilter {
+			continue
+		}
+		if _, ok := seen[item.SubType]; ok {
+			continue
+		}
+		seen[item.SubType] = struct{}{}
+		subTypes = append(subTypes, item.SubType)
+	}
+	sort.Strings(subTypes)
+	return subTypes
 }
 
 func sameDate(a, b time.Time) bool {

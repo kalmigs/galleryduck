@@ -17,6 +17,9 @@ func (s *Server) RegisterRoutes() http.Handler {
 	mux.HandleFunc("/api/media", s.listMediaHandler)
 	mux.HandleFunc("/api/media/file", s.mediaFileHandler)
 	mux.HandleFunc("/api/index/rebuild", s.rebuildIndexHandler)
+	mux.HandleFunc("/api/qr.svg", s.qrImageHandler)
+	mux.HandleFunc("/media/list", s.mediaListFragmentHandler)
+	mux.HandleFunc("/media/subtypes", s.mediaSubTypesFragmentHandler)
 
 	fileServer := http.FileServer(http.FS(web.Files))
 	mux.Handle("/assets/", fileServer)

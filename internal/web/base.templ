@@ -1,19 +1,46 @@
 package web
 
-templ Base() {
+templ BasePage(title string, mainClass string) {
 	<!DOCTYPE html>
-	<html lang="en" class="h-screen">
+	<html lang="en">
 		<head>
 			<meta charset="utf-8"/>
-			<meta name="viewport" content="width=device-width,initial-scale=1"/>
-			<title>Go Blueprint Hello</title>
-			<link href="assets/css/output.css" rel="stylesheet"/>
-			<script src="assets/js/htmx.min.js"></script>
+			<meta name="viewport" content="width=device-width, initial-scale=1"/>
+			<title>{ title }</title>
+			<link rel="icon" type="image/x-icon" href="/favicon.ico"/>
+			<link rel="shortcut icon" type="image/x-icon" href="/favicon.ico"/>
+			<link href="/assets/css/output.css" rel="stylesheet"/>
+			<script src="/assets/js/htmx.min.js"></script>
+			<script src="/assets/js/ui.js" defer></script>
 		</head>
-		<body class="bg-gray-100">
-			<main class="max-w-sm mx-auto p-4">
+		<body class="min-h-screen bg-gradient-to-b from-slate-50 to-slate-200 text-slate-900">
+			<main class={ mainClass }>
 				{ children... }
 			</main>
+			<script>
+				document.addEventListener('DOMContentLoaded', function () {
+					if (window.GalleryDuckUI && window.GalleryDuckUI.initCollapsibles) {
+						window.GalleryDuckUI.initCollapsibles(document);
+					}
+					if (window.GalleryDuckUI && window.GalleryDuckUI.initSubtypeFilters) {
+						window.GalleryDuckUI.initSubtypeFilters(document);
+					}
+				});
+				document.body.addEventListener('htmx:afterSwap', function (event) {
+					if (window.GalleryDuckUI && window.GalleryDuckUI.initCollapsibles) {
+						window.GalleryDuckUI.initCollapsibles(event.target);
+					}
+					if (window.GalleryDuckUI && window.GalleryDuckUI.initSubtypeFilters) {
+						window.GalleryDuckUI.initSubtypeFilters(event.target);
+					}
+				});
+			</script>
 		</body>
 	</html>
+}
+
+templ Base() {
+	@BasePage("GalleryDuck", "max-w-sm mx-auto p-4") {
+		{ children... }
+	}
 }

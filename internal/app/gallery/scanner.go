@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"sort"
 	"strings"
 	"time"
 )
@@ -30,6 +31,19 @@ var supportedTypes = map[string]string{
 	"m4a":  "audio",
 	"aac":  "audio",
 	"ogg":  "audio",
+}
+
+func SupportedSubTypes(typeFilter string) []string {
+	typeFilter = strings.ToLower(strings.TrimSpace(typeFilter))
+	subTypes := make([]string, 0, len(supportedTypes))
+	for subType, mediaType := range supportedTypes {
+		if typeFilter != "" && mediaType != typeFilter {
+			continue
+		}
+		subTypes = append(subTypes, subType)
+	}
+	sort.Strings(subTypes)
+	return subTypes
 }
 
 var (

@@ -9,6 +9,16 @@ import (
 // SVGDataURI renders a QR code as an SVG data URI.
 // moduleSize controls pixel size of one QR module.
 func SVGDataURI(payload string, moduleSize int) (string, error) {
+	svg, err := SVG(payload, moduleSize)
+	if err != nil {
+		return "", err
+	}
+	return "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(svg)), nil
+}
+
+// SVG renders a QR code as raw SVG markup.
+// moduleSize controls pixel size of one QR module.
+func SVG(payload string, moduleSize int) (string, error) {
 	if moduleSize <= 0 {
 		moduleSize = 8
 	}
@@ -17,8 +27,7 @@ func SVGDataURI(payload string, moduleSize int) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	svg := renderSVG(m, moduleSize)
-	return "data:image/svg+xml;base64," + base64.StdEncoding.EncodeToString([]byte(svg)), nil
+	return renderSVG(m, moduleSize), nil
 }
 
 func renderSVG(m [][]int, moduleSize int) string {

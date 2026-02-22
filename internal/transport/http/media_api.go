@@ -31,7 +31,7 @@ func (s *Server) listMediaHandler(w http.ResponseWriter, r *http.Request) {
 
 	query := gallery.Query{
 		Type:     strings.ToLower(strings.TrimSpace(r.URL.Query().Get("type"))),
-		SubType:  strings.ToLower(strings.TrimSpace(r.URL.Query().Get("sub_type"))),
+		SubTypes: normalizeSubTypes(r.URL.Query()["sub_type"]),
 		Year:     gallery.ParseQueryInt(r.URL.Query().Get("year"), 0),
 		Date:     strings.TrimSpace(r.URL.Query().Get("date")),
 		Search:   strings.TrimSpace(r.URL.Query().Get("search")),
@@ -66,6 +66,26 @@ func (s *Server) listMediaHandler(w http.ResponseWriter, r *http.Request) {
 	if err := json.NewEncoder(w).Encode(response); err != nil {
 		http.Error(w, "failed to encode response", http.StatusInternalServerError)
 	}
+}
+
+func normalizeSubTypes(values []string) []string {
+	if len(values) == 0 {
+		return nil
+	}
+	out := make([]string, 0, len(values))
+	seen := make(map[string]struct{}, len(values))
+	for _, value := range values {
+		subType := strings.ToLower(strings.TrimSpace(value))
+		if subType == "" {
+			continue
+		}
+		if _, ok := seen[subType]; ok {
+			continue
+		}
+		seen[subType] = struct{}{}
+		out = append(out, subType)
+	}
+	return out
 }
 
 func (s *Server) rebuildIndexHandler(w http.ResponseWriter, r *http.Request) {

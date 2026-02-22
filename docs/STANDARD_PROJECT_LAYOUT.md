@@ -37,14 +37,18 @@ galleryduck/
       http/
         server.go            # http.Server construction
         routes.go            # route registration
-        handlers.go          # handler funcs/types
+        middleware.go        # HTTP middleware
+        gallery_page.go      # gallery page handlers
+        settings_page.go     # settings page handlers
+        media_api.go         # API handlers
 
     store/
       db/
         database.go          # db wiring, adapters
 
     web/
-      templates/             # .templ files
+      pages/                 # top-level page templates/view models
+      components/            # reusable UI components
       assets/
         css/
         js/
@@ -63,10 +67,13 @@ galleryduck/
 
 - `cmd/*` is bootstrap only: config loading, dependency wiring, process lifecycle.
 - `internal/transport/http` owns routing, handlers, HTTP middleware, and HTTP request/response DTOs.
+- Within `internal/transport/http`, keep handlers split by feature file (`gallery_page.go`, `settings_page.go`, `media_api.go`); keep route wiring in `routes.go`.
 - `internal/store/*` owns persistence adapters and database integration only.
 - `internal/app/*` owns use-cases and orchestration; it coordinates transport/store via interfaces.
 - `internal/domain/*` owns core entities/value objects and domain rules; it must not import transport or store packages.
-- `internal/web` owns templates and static assets used by the HTTP layer.
+- `internal/web/pages` owns page-level templ files/view data.
+- `internal/web/components` owns reusable templ components used by multiple pages.
+- `internal/web/assets` owns static assets used by the HTTP layer.
 - API endpoints must be mounted under `/api/*`.
 - Web pages must be served from root routes (`/` and non-API paths).
 - Keep dependencies one-way where possible: `transport` -> `app` -> `domain`, and `store` -> `domain`.
