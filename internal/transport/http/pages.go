@@ -38,6 +38,8 @@ var homePageTemplate = template.Must(template.New("home").Parse(`<!DOCTYPE html>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>GalleryDuck</title>
+  <link rel="icon" type="image/x-icon" href="/favicon.ico">
+  <link rel="shortcut icon" type="image/x-icon" href="/favicon.ico">
   <link href="/assets/css/output.css" rel="stylesheet">
 </head>
 <body class="min-h-screen bg-gradient-to-b from-slate-50 to-slate-200 text-slate-900">
@@ -272,6 +274,8 @@ var settingsPageTemplate = template.Must(template.New("settings").Parse(`<!DOCTY
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>GalleryDuck Settings</title>
+  <link rel="icon" type="image/x-icon" href="/favicon.ico">
+  <link rel="shortcut icon" type="image/x-icon" href="/favicon.ico">
   <link href="/assets/css/output.css" rel="stylesheet">
 </head>
 <body class="min-h-screen bg-gradient-to-b from-slate-50 to-slate-200 text-slate-900">

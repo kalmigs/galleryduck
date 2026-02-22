@@ -20,6 +20,7 @@ func (s *Server) RegisterRoutes() http.Handler {
 
 	fileServer := http.FileServer(http.FS(web.Files))
 	mux.Handle("/assets/", fileServer)
+	mux.HandleFunc("/favicon.ico", s.faviconHandler)
 	mux.HandleFunc("/settings", s.settingsHandler)
 	mux.HandleFunc("/", s.homeHandler)
 
@@ -68,5 +69,18 @@ func (s *Server) healthHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	if _, err := w.Write(resp); err != nil {
 		log.Printf("Failed to write response: %v", err)
+	}
+}
+
+func (s *Server) faviconHandler(w http.ResponseWriter, r *http.Request) {
+	icon, err := web.Files.ReadFile("assets/favicon.ico")
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	w.Header().Set("Content-Type", "image/x-icon")
+	w.Header().Set("Cache-Control", "public, max-age=86400")
+	if _, err := w.Write(icon); err != nil {
+		log.Printf("Failed to write favicon: %v", err)
 	}
 }
