@@ -1,6 +1,7 @@
 package gallery
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"math/rand"
@@ -29,6 +30,7 @@ type SlideshowConfig struct {
 	Transition string `json:"transition"`
 	Autoplay   bool   `json:"autoplay"`
 	Loop       bool   `json:"loop"`
+	Fullscreen bool   `json:"fullscreen"`
 }
 
 type MediaItem struct {
@@ -126,6 +128,39 @@ func (s *Service) QueryMedia(q Query) ([]MediaItem, int) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 
+	filtered := s.filterAndSortMediaLocked(q)
+	total := len(filtered)
+
+	page := q.Page
+	if page < 1 {
+		page = 1
+	}
+	pageSize := q.PageSize
+	if pageSize <= 0 {
+		pageSize = 24
+	}
+	if pageSize > 200 {
+		pageSize = 200
+	}
+
+	start := (page - 1) * pageSize
+	if start >= total {
+		return []MediaItem{}, total
+	}
+	end := start + pageSize
+	if end > total {
+		end = total
+	}
+	return filtered[start:end], total
+}
+
+func (s *Service) QueryMediaAll(q Query) []MediaItem {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return s.filterAndSortMediaLocked(q)
+}
+
+func (s *Service) filterAndSortMediaLocked(q Query) []MediaItem {
 	filtered := make([]MediaItem, 0, len(s.media))
 	search := strings.ToLower(strings.TrimSpace(q.Search))
 	typeFilter := strings.ToLower(strings.TrimSpace(q.Type))
@@ -173,29 +208,7 @@ func (s *Service) QueryMedia(q Query) ([]MediaItem, int) {
 	}
 
 	sortMedia(filtered, q.Sort, q.Order)
-	total := len(filtered)
-
-	page := q.Page
-	if page < 1 {
-		page = 1
-	}
-	pageSize := q.PageSize
-	if pageSize <= 0 {
-		pageSize = 24
-	}
-	if pageSize > 200 {
-		pageSize = 200
-	}
-
-	start := (page - 1) * pageSize
-	if start >= total {
-		return []MediaItem{}, total
-	}
-	end := start + pageSize
-	if end > total {
-		end = total
-	}
-	return filtered[start:end], total
+	return filtered
 }
 
 func (s *Service) AvailableSubTypes(typeFilter string) []string {
@@ -306,6 +319,10 @@ func (s *Service) loadOrCreateConfig() error {
 	if err := json.Unmarshal(content, &cfg); err != nil {
 		return err
 	}
+	// Backward-compatible default for older configs that don't have slideshow.fullscreen.
+	if !bytes.Contains(content, []byte(`"fullscreen"`)) {
+		cfg.Slideshow.Fullscreen = true
+	}
 	s.config = s.normalizeConfig(cfg)
 	return s.saveConfigLocked()
 }
@@ -331,6 +348,7 @@ func (s *Service) defaultConfig() Config {
 			Transition: "fade",
 			Autoplay:   false,
 			Loop:       true,
+			Fullscreen: true,
 		},
 	}
 }

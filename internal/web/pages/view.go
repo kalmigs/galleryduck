@@ -1,11 +1,11 @@
 package pages
 
 type GalleryItem struct {
-	Name    string
-	Type    string
-	SubType string
-	Date    string
-	Src     string
+	Name    string `json:"name"`
+	Type    string `json:"type"`
+	SubType string `json:"sub_type"`
+	Date    string `json:"date"`
+	Src     string `json:"src"`
 }
 
 type GalleryQuery struct {
@@ -46,6 +46,25 @@ type GalleryPageData struct {
 	Pagination        GalleryPagination
 }
 
+type SlideshowPageData struct {
+	BackURL string
+	Player  SlideshowPlayerData
+}
+
+type SlideshowPlayerData struct {
+	Items      []GalleryItem
+	ItemsB64   string
+	Count      int
+	Query      GalleryQuery
+	ScopeText  string
+	SpeedMS    int
+	Transition string
+	Autoplay   bool
+	Loop       bool
+	Random     bool
+	Fullscreen bool
+}
+
 type SettingsPageData struct {
 	ConfigPath   string
 	LibraryPaths string
@@ -57,6 +76,7 @@ type SettingsPageData struct {
 	Transition   string
 	Autoplay     bool
 	Loop         bool
+	Fullscreen   bool
 	MediaCount   int
 	LocalURL     string
 	LANURL       string

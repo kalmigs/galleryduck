@@ -41,6 +41,7 @@ func (s *Server) handleSettingsSave(w http.ResponseWriter, r *http.Request) {
 	cfg.Slideshow.Transition = strings.TrimSpace(r.FormValue("transition"))
 	cfg.Slideshow.Autoplay = r.FormValue("autoplay") == "1"
 	cfg.Slideshow.Loop = r.FormValue("loop") == "1"
+	cfg.Slideshow.Fullscreen = r.FormValue("fullscreen") == "1"
 
 	if speed := strings.TrimSpace(r.FormValue("speed_ms")); speed != "" {
 		var parsed int
@@ -81,6 +82,7 @@ func (s *Server) renderSettingsPage(w http.ResponseWriter, r *http.Request, errM
 		Transition:   cfg.Slideshow.Transition,
 		Autoplay:     cfg.Slideshow.Autoplay,
 		Loop:         cfg.Slideshow.Loop,
+		Fullscreen:   cfg.Slideshow.Fullscreen,
 		MediaCount:   s.gallery.MediaCount(),
 		LocalURL:     localURL,
 		LANURL:       lanURL,

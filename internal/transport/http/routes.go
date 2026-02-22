@@ -16,6 +16,7 @@ func (s *Server) RegisterRoutes() http.Handler {
 	mux.HandleFunc("/api/health", s.healthHandler)
 	mux.HandleFunc("/api/media", s.listMediaHandler)
 	mux.HandleFunc("/api/media/file", s.mediaFileHandler)
+	mux.HandleFunc("/api/slideshow/items", s.slideshowItemsHandler)
 	mux.HandleFunc("/api/index/rebuild", s.rebuildIndexHandler)
 	mux.HandleFunc("/api/qr.svg", s.qrImageHandler)
 	mux.HandleFunc("/media/list", s.mediaListFragmentHandler)
@@ -25,6 +26,7 @@ func (s *Server) RegisterRoutes() http.Handler {
 	mux.Handle("/assets/", fileServer)
 	mux.HandleFunc("/favicon.ico", s.faviconHandler)
 	mux.HandleFunc("/settings", s.settingsHandler)
+	mux.HandleFunc("/slideshow", s.slideshowHandler)
 	mux.HandleFunc("/", s.homeHandler)
 
 	// Wrap the mux with CORS middleware

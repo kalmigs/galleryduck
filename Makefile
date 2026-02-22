@@ -2,6 +2,14 @@
 
 # Build the application
 all: build test
+
+fmt:
+	@echo "Formatting Go files..."
+	@gofmt -w $$(git ls-files '*.go')
+
+gen: templ-install
+	@echo "Generating templates..."
+	@templ generate
 templ-install:
 	@if ! command -v templ > /dev/null; then \
 		read -p "Go's 'templ' is not installed on your machine. Do you want to install it? [Y/n] " choice; \
@@ -23,13 +31,13 @@ tailwind-install:
 
 build: tailwind-install templ-install
 	@echo "Building..."
-	@templ generate
+	@$(MAKE) gen
 	@./tailwindcss -i internal/web/styles/input.css -o internal/web/assets/css/output.css
 	@go build -o main cmd/api/main.go
 
 # Run the application
 run: tailwind-install templ-install
-	@templ generate
+	@$(MAKE) gen
 	@./tailwindcss -i internal/web/styles/input.css -o internal/web/assets/css/output.css
 	@go run cmd/api/main.go
 
@@ -45,7 +53,7 @@ clean:
 
 # Live Reload
 watch: tailwind-install templ-install
-	@templ generate
+	@$(MAKE) gen
 	@./tailwindcss -i internal/web/styles/input.css -o internal/web/assets/css/output.css
 	@AIR_CMD=""; \
 	if command -v air > /dev/null; then \
@@ -66,4 +74,4 @@ watch: tailwind-install templ-install
 	echo "Watching app and styles..."; \
 	$$AIR_CMD
 
-.PHONY: all build run test clean watch tailwind-install templ-install
+.PHONY: all fmt gen build run test clean watch tailwind-install templ-install

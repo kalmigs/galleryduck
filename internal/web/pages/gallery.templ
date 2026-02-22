@@ -23,6 +23,11 @@ templ GalleryPage(data GalleryPageData) {
 					hx-swap="none"
 					hx-on::after-request="htmx.trigger('#filters-form', 'submit')"
 				>Rescan</button>
+				<button
+					id="open-slideshow-overlay"
+					type="button"
+					class="inline-flex items-center justify-center rounded-xl bg-amber-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-amber-500 transition-colors"
+				>Slideshow</button>
 				<a class="inline-flex items-center justify-center rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-700 transition-colors" href="/settings">Settings</a>
 			</div>
 		</header>
@@ -127,6 +132,49 @@ templ GalleryPage(data GalleryPageData) {
 		<div id="media-results">
 			@GalleryResults(data)
 		</div>
+
+		@components.Modal("gallery-slideshow-overlay", "mx-auto max-w-7xl") {
+				@SlideshowPlayer("gallery-overlay", SlideshowPlayerData{}, true, true)
+		}
+		<script>
+			(function () {
+				const openBtn = document.getElementById('open-slideshow-overlay');
+				const overlay = document.getElementById('gallery-slideshow-overlay');
+				const filtersForm = document.getElementById('filters-form');
+				const playerRoot = overlay ? overlay.querySelector('[data-slideshow-player]') : null;
+				if (!openBtn || !overlay || !filtersForm || !playerRoot) return;
+
+				async function openOverlay(event) {
+					event.preventDefault();
+					const params = new URLSearchParams(new FormData(filtersForm));
+					params.delete('page');
+					const response = await fetch('/api/slideshow/items?' + params.toString(), {
+						headers: { 'Accept': 'application/json' }
+					});
+					if (!response.ok) {
+						window.location.href = '/slideshow?' + params.toString();
+						return;
+					}
+					const payload = await response.json();
+					overlay.classList.remove('hidden');
+					document.body.classList.add('overflow-hidden');
+					if (window.GalleryDuckUI && window.GalleryDuckUI.createSlideshowPlayer) {
+						window.GalleryDuckUI.createSlideshowPlayer(playerRoot, payload);
+					}
+				}
+
+				function closeOverlay() {
+					overlay.classList.add('hidden');
+					document.body.classList.remove('overflow-hidden');
+				}
+
+				openBtn.addEventListener('click', openOverlay);
+				overlay.addEventListener('click', function (event) {
+					if (event.target === overlay) closeOverlay();
+				});
+				playerRoot.addEventListener('slideshow:close', closeOverlay);
+			})();
+		</script>
 	}
 }
 

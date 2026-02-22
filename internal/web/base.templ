@@ -12,28 +12,38 @@ templ BasePage(title string, mainClass string) {
 			<link href="/assets/css/output.css" rel="stylesheet"/>
 			<script src="/assets/js/htmx.min.js"></script>
 			<script src="/assets/js/ui.js" defer></script>
+			<script src="/assets/js/slideshow.js" defer></script>
 		</head>
 		<body class="min-h-screen bg-gradient-to-b from-slate-50 to-slate-200 text-slate-900">
 			<main class={ mainClass }>
 				{ children... }
 			</main>
 			<script>
-				document.addEventListener('DOMContentLoaded', function () {
-					if (window.GalleryDuckUI && window.GalleryDuckUI.initCollapsibles) {
-						window.GalleryDuckUI.initCollapsibles(document);
+				(function () {
+					const initializers = [
+						'initCollapsibles',
+						'initSubtypeFilters',
+						'initSlideshowPlayers',
+					];
+
+					function runInitializers(target) {
+						const ui = window.GalleryDuckUI;
+						if (!ui) return;
+						for (const name of initializers) {
+							const fn = ui[name];
+							if (typeof fn === 'function') {
+								fn(target);
+							}
+						}
 					}
-					if (window.GalleryDuckUI && window.GalleryDuckUI.initSubtypeFilters) {
-						window.GalleryDuckUI.initSubtypeFilters(document);
-					}
-				});
-				document.body.addEventListener('htmx:afterSwap', function (event) {
-					if (window.GalleryDuckUI && window.GalleryDuckUI.initCollapsibles) {
-						window.GalleryDuckUI.initCollapsibles(event.target);
-					}
-					if (window.GalleryDuckUI && window.GalleryDuckUI.initSubtypeFilters) {
-						window.GalleryDuckUI.initSubtypeFilters(event.target);
-					}
-				});
+
+					document.addEventListener('DOMContentLoaded', function () {
+						runInitializers(document);
+					});
+					document.body.addEventListener('htmx:afterSwap', function (event) {
+						runInitializers(event.target);
+					});
+				})();
 			</script>
 		</body>
 	</html>
