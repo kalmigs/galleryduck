@@ -34,6 +34,20 @@
     return nearest;
   }
 
+  function selectOptionByValue(select, value, fallbackValue) {
+    if (!select) return;
+    const desired = String(value);
+    let idx = Array.from(select.options).findIndex(function (opt) {
+      return opt.value === desired;
+    });
+    if (idx < 0) {
+      idx = Array.from(select.options).findIndex(function (opt) {
+        return opt.value === String(fallbackValue);
+      });
+    }
+    select.selectedIndex = idx >= 0 ? idx : 0;
+  }
+
   function createSlideshowPlayer(root, payload) {
     if (!root) return null;
 
@@ -70,14 +84,7 @@
     const speedValue =
       data.speedMS != null ? data.speedMS : data.speed_ms != null ? data.speed_ms : dataset.speedMs;
     if (speedSel) {
-      const normalizedSpeed = String(normalizeSpeedSeconds(speedValue));
-      speedSel.value = normalizedSpeed;
-      if (speedSel.value !== normalizedSpeed) {
-        const fallbackIndex = Array.from(speedSel.options).findIndex(function (opt) {
-          return opt.value === "3";
-        });
-        speedSel.selectedIndex = fallbackIndex >= 0 ? fallbackIndex : 0;
-      }
+      selectOptionByValue(speedSel, normalizeSpeedSeconds(speedValue), 3);
     }
     if (transitionSel && data.transition) transitionSel.value = data.transition;
     if (randomCb) randomCb.checked = parseBool(data.random, parseBool(dataset.random, false));
@@ -298,6 +305,24 @@
       root.dispatchEvent(new CustomEvent("slideshow:close", { bubbles: true }));
     }
 
+    let touchStartX = null;
+    let touchStartY = null;
+    function onTouchStart(event) {
+      if (!event.touches || event.touches.length === 0) return;
+      touchStartX = event.touches[0].clientX;
+      touchStartY = event.touches[0].clientY;
+    }
+    function onTouchEnd(event) {
+      if (touchStartX == null || !event.changedTouches || event.changedTouches.length === 0) return;
+      const dx = event.changedTouches[0].clientX - touchStartX;
+      const dy = event.changedTouches[0].clientY - touchStartY;
+      touchStartX = null;
+      touchStartY = null;
+      if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy)) return;
+      if (dx < 0) next();
+      else prev();
+    }
+
     if (btnPrev) btnPrev.addEventListener("click", prev);
     if (btnNext) btnNext.addEventListener("click", next);
     if (btnPlay) btnPlay.addEventListener("click", togglePlay);
@@ -318,6 +343,10 @@
     if (loopCb) loopCb.addEventListener("change", function () {});
 
     document.addEventListener("keydown", onKeydown);
+    if (stage) {
+      stage.addEventListener("touchstart", onTouchStart, { passive: true });
+      stage.addEventListener("touchend", onTouchEnd, { passive: true });
+    }
     document.addEventListener("fullscreenchange", render);
     document.addEventListener("webkitfullscreenchange", render);
     document.addEventListener("fullscreenchange", updateFullscreenButton);
@@ -337,6 +366,10 @@
     root._slideshowCleanup = function () {
       stopTimer();
       document.removeEventListener("keydown", onKeydown);
+      if (stage) {
+        stage.removeEventListener("touchstart", onTouchStart);
+        stage.removeEventListener("touchend", onTouchEnd);
+      }
       document.removeEventListener("fullscreenchange", render);
       document.removeEventListener("webkitfullscreenchange", render);
       document.removeEventListener("fullscreenchange", updateFullscreenButton);

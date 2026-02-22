@@ -42,6 +42,19 @@ func (s *Server) mediaListFragmentHandler(w http.ResponseWriter, r *http.Request
 	}
 }
 
+func (s *Server) mediaChunkFragmentHandler(w http.ResponseWriter, r *http.Request) {
+	if s.gallery == nil {
+		http.Error(w, "gallery service unavailable", http.StatusServiceUnavailable)
+		return
+	}
+
+	data := s.buildGalleryPageData(r.URL.Query())
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	if err := webpages.GalleryEndlessChunk(data).Render(r.Context(), w); err != nil {
+		http.Error(w, "failed to render media chunk", http.StatusInternalServerError)
+	}
+}
+
 func (s *Server) mediaSubTypesFragmentHandler(w http.ResponseWriter, r *http.Request) {
 	if s.gallery == nil {
 		http.Error(w, "gallery service unavailable", http.StatusServiceUnavailable)
@@ -60,6 +73,7 @@ func (s *Server) buildGalleryPageData(values url.Values) webpages.GalleryPageDat
 		return webpages.GalleryPageData{
 			MediaCount:        0,
 			LibraryCount:      0,
+			Theme:             "system",
 			Items:             []webpages.GalleryItem{},
 			SubTypeOptions:    []webpages.GallerySubTypeOption{},
 			SubTypeAllChecked: true,
@@ -120,9 +134,16 @@ func (s *Server) buildGalleryPageData(values url.Values) webpages.GalleryPageDat
 	hasPrev := q.Page > 1
 	hasNext := q.Page < lastPage
 
+	cfg := s.gallery.Config()
+	paginationMode := strings.ToLower(strings.TrimSpace(cfg.PaginationMode))
+	if paginationMode != "endless" {
+		paginationMode = "page"
+	}
+
 	data := webpages.GalleryPageData{
 		MediaCount:        total,
 		LibraryCount:      len(s.gallery.LibraryPaths()),
+		Theme:             cfg.Theme,
 		Items:             viewItems,
 		SubTypeOptions:    buildSubTypeOptions(availableSubTypes, selectedSubTypes),
 		SubTypeAllChecked: allSelected,
@@ -141,6 +162,7 @@ func (s *Server) buildGalleryPageData(values url.Values) webpages.GalleryPageDat
 			Page:    q.Page,
 			HasPrev: hasPrev,
 			HasNext: hasNext,
+			Mode:    paginationMode,
 		},
 	}
 
@@ -153,6 +175,7 @@ func (s *Server) buildGalleryPageData(values url.Values) webpages.GalleryPageDat
 		nextQ := cloneQuery(values)
 		nextQ.Set("page", strconv.Itoa(q.Page+1))
 		data.Pagination.NextURL = "/media/list?" + nextQ.Encode()
+		data.Pagination.NextChunkURL = "/media/chunk?" + nextQ.Encode()
 	}
 
 	return data

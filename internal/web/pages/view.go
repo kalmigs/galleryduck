@@ -27,18 +27,21 @@ type GallerySubTypeOption struct {
 }
 
 type GalleryPagination struct {
-	Total      int
-	Page       int
-	HasPrev    bool
-	HasNext    bool
-	PrevURL    string
-	NextURL    string
-	ResultType string
+	Total        int
+	Page         int
+	HasPrev      bool
+	HasNext      bool
+	PrevURL      string
+	NextURL      string
+	NextChunkURL string
+	Mode         string
+	ResultType   string
 }
 
 type GalleryPageData struct {
 	MediaCount        int
 	LibraryCount      int
+	Theme             string
 	Items             []GalleryItem
 	SubTypeOptions    []GallerySubTypeOption
 	SubTypeAllChecked bool
@@ -48,6 +51,7 @@ type GalleryPageData struct {
 
 type SlideshowPageData struct {
 	BackURL string
+	Theme   string
 	Player  SlideshowPlayerData
 }
 

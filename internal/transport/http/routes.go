@@ -16,10 +16,12 @@ func (s *Server) RegisterRoutes() http.Handler {
 	mux.HandleFunc("/api/health", s.healthHandler)
 	mux.HandleFunc("/api/media", s.listMediaHandler)
 	mux.HandleFunc("/api/media/file", s.mediaFileHandler)
+	mux.HandleFunc("/api/theme", s.themeHandler)
 	mux.HandleFunc("/api/slideshow/items", s.slideshowItemsHandler)
 	mux.HandleFunc("/api/index/rebuild", s.rebuildIndexHandler)
 	mux.HandleFunc("/api/qr.svg", s.qrImageHandler)
 	mux.HandleFunc("/media/list", s.mediaListFragmentHandler)
+	mux.HandleFunc("/media/chunk", s.mediaChunkFragmentHandler)
 	mux.HandleFunc("/media/subtypes", s.mediaSubTypesFragmentHandler)
 
 	fileServer := http.FileServer(http.FS(web.Files))

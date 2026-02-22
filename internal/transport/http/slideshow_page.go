@@ -27,6 +27,7 @@ func (s *Server) slideshowHandler(w http.ResponseWriter, r *http.Request) {
 
 	data := webpages.SlideshowPageData{
 		BackURL: buildGalleryBackURL(values),
+		Theme:   s.gallery.Config().Theme,
 		Player:  playerData,
 	}
 

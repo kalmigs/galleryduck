@@ -342,7 +342,7 @@ func (s *Service) defaultConfig() Config {
 		Theme:          "system",
 		DefaultSort:    "date_desc",
 		DefaultView:    "grid",
-		PaginationMode: "page",
+		PaginationMode: "endless",
 		Slideshow: SlideshowConfig{
 			SpeedMS:    3000,
 			Transition: "fade",
@@ -394,7 +394,7 @@ func (s *Service) normalizeConfig(cfg Config) Config {
 		cfg.DefaultView = "grid"
 	}
 	if cfg.PaginationMode == "" {
-		cfg.PaginationMode = "page"
+		cfg.PaginationMode = "endless"
 	}
 	if cfg.Slideshow.SpeedMS <= 0 {
 		cfg.Slideshow.SpeedMS = 3000
